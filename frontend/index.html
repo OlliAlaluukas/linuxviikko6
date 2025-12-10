@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LEMP Stack K8s Demo</title>
+    <base href="/kube/">
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        button {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        button:hover {
+            background: #0056b3;
+        }
+        #result {
+            margin-top: 20px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 4px;
+            white-space: pre-wrap;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>LEMP Stack on Kubernetes</h1>
+        <p>Frontend: Nginx | Backend: Python/Flask | Database: MySQL</p>
+        <p><strong>Server:</strong> <span id="serverInfo"></span></p>
+
+        <div>
+            <button onclick="checkHealth()">Check Backend Health</button>
+            <button onclick="initDB()">Initialize Database</button>
+            <button onclick="getUsers()">Get Users</button>
+            <button onclick="deleteAllUsers()">Delete All Users</button>
+        </div>
+
+        <div style="margin-top: 20px; padding: 15px; background: #e9ecef; border-radius: 4px;">
+            <h3>Add New User</h3>
+            <input type="text" id="userName" placeholder="Name" style="padding: 8px; margin: 5px; border: 1px solid #ccc; border-radius: 4px;">
+            <input type="email" id="userEmail" placeholder="Email" style="padding: 8px; margin: 5px; border: 1px solid #ccc; border-radius: 4px;">
+            <button onclick="addUser()">Add User</button>
+        </div>
+
+        <div id="result"></div>
+    </div>
+
+    <script>
+        const resultDiv = document.getElementById('result');
+        const serverInfo = document.getElementById('serverInfo');
+        serverInfo.textContent = window.location.href;
+
+        async function checkHealth() {
+            try {
+                const response = await fetch('api/health');
+                const data = await response.json();
+                resultDiv.textContent = 'Health Check: ' + JSON.stringify(data, null, 2);
+            } catch (error) {
+                resultDiv.textContent = 'Error: ' + error.message;
+            }
+        }
+
+        async function initDB() {
+            try {
+                const response = await fetch('api/init-db');
+                const data = await response.json();
+                resultDiv.textContent = 'DB Init: ' + JSON.stringify(data, null, 2);
+            } catch (error) {
+                resultDiv.textContent = 'Error: ' + error.message;
+            }
+        }
+
+        async function getUsers() {
+            try {
+                const response = await fetch('api/users');
+                const data = await response.json();
+                resultDiv.textContent = 'Users: ' + JSON.stringify(data, null, 2);
+            } catch (error) {
+                resultDiv.textContent = 'Error: ' + error.message;
+            }
+        }
+
+        async function addUser() {
+            try {
+                const name = document.getElementById('userName').value;
+                const email = document.getElementById('userEmail').value;
+
+                if (!name || !email) {
+                    resultDiv.textContent = 'Error: Name and email are required';
+                    return;
+                }
+
+                const response = await fetch('api/users', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ name, email })
+                });
+
+                const data = await response.json();
+                resultDiv.textContent = 'Add User: ' + JSON.stringify(data, null, 2);
+
+                // Clear input fields
+                document.getElementById('userName').value = '';
+                document.getElementById('userEmail').value = '';
+
+                // Refresh user list
+                if (response.ok) {
+                    setTimeout(getUsers, 500);
+                }
+            } catch (error) {
+                resultDiv.textContent = 'Error: ' + error.message;
+            }
+        }
+
+        async function deleteAllUsers() {
+            try {
+                if (!confirm('Are you sure you want to delete all users?')) {
+                    return;
+                }
+
+                const response = await fetch('api/users', {
+                    method: 'DELETE'
+                });
+
+                const data = await response.json();
+                resultDiv.textContent = 'Delete All Users: ' + JSON.stringify(data, null, 2);
+
+                // Refresh user list
+                if (response.ok) {
+                    setTimeout(getUsers, 500);
+                }
+            } catch (error) {
+                resultDiv.textContent = 'Error: ' + error.message;
+            }
+        }
+    </script>
+</body>
+</html>
